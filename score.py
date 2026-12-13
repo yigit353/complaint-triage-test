@@ -163,6 +163,27 @@ def main():
         if k.endswith("extract"):
             md.append(f"| {k[:-8]} | {v['n']} | " + " | ".join(f"{v[f]:.3f}" for f in FIELDS) +
                       f" | {ci(v['all_correct'], v['all_correct_ci'])} | {v['latency_median_s']:.2f} | {v['latency_p90_s']:.2f} | {v['mean_input_tokens']:.0f} | {v['cost_per_1000_usd']:.4f} |")
+    # Repeats: run 1 is runs/, run N is runs/repN/. Same shared ids as run 1.
+    reps = {}
+    for task, fn in (("decide", score_decide), ("extract", score_extract)):
+        ids = None
+        for k in res:
+            if k.endswith("_" + task):
+                rows = [json.loads(l) for l in (HERE / f"runs/{k}.jsonl").read_text().splitlines() if l.strip()]
+                ids = {r["id"] for r in rows} if ids is None else ids & {r["id"] for r in rows}
+        for d in sorted((HERE / "runs").glob("rep*")):
+            for f in sorted(d.glob(f"*_{task}.jsonl")):
+                rows = [json.loads(l) for l in f.read_text().splitlines() if l.strip()]
+                if rows and ids and ids <= {r["id"] for r in rows}:
+                    reps.setdefault(f.stem, [res[f.stem]]).append(fn([r for r in rows if r["id"] in ids], gold))
+    if reps:
+        md += ["", "## Repeats (run 1, 2, 3 on the same emails)", "", "| setup | measure | runs | min | max |", "|---|---|---|---|---|"]
+        for k, rs in reps.items():
+            for m in (("route_acc", "relief_auc", "relief_acc_median_cut") if k.endswith("decide") else ("amount", "all_correct")):
+                v = [r[m] for r in rs]
+                md.append(f"| {k} | {m} | {', '.join(f'{x:.3f}' for x in v)} | {min(v):.3f} | {max(v):.3f} |")
+        res["repeats"] = {k: rs for k, rs in reps.items()}
+        (HERE / "results/summary.json").write_text(json.dumps(res, indent=1))
     (HERE / "results/summary.md").write_text("\n".join(md) + "\n")
     print("\n".join(md))
 

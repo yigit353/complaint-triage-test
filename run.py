@@ -46,7 +46,8 @@ if __name__ == "__main__":
     a.add_argument("--task", required=True, choices=SETUPS)
     a.add_argument("--limit", type=int, default=0)
     a.add_argument("--workers", type=int, default=8)
+    a.add_argument("--rep", type=int, default=1, help="repeat number; 2+ writes to runs/rep<N>/")
     a = a.parse_args()
     if a.setup not in SETUPS[a.task]:
         raise SystemExit(f"setup {a.setup} not for {a.task}: {list(SETUPS[a.task])}")
-    run(a.setup, a.task, a.limit, a.workers)
+    run(a.setup, a.task, a.limit, a.workers, out_dir=HERE / "runs" if a.rep == 1 else HERE / f"runs/rep{a.rep}")

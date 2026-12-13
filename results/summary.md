@@ -20,3 +20,16 @@ Costs: list price on input tokens; claude-haiku uses the CLI's total_cost_usd. c
 | clairic-flash | 176 | 0.966 | 0.756 | 0.994 | 1.000 | 0.989 | 0.705 [0.636, 0.773] | 0.95 | 1.96 | 2755 | 0.2755 |
 | clairic | 176 | 0.955 | 0.881 | 1.000 | 1.000 | 0.989 | 0.824 [0.767, 0.881] | 1.08 | 2.40 | 2592 | 0.6221 |
 | claude-haiku | 176 | 0.955 | 0.932 | 0.994 | 1.000 | 0.994 | 0.881 [0.830, 0.926] | 2.32 | 2.96 | 1289 | 0.3447 |
+
+## Repeats (run 1, 2, 3 on the same emails)
+
+| setup | measure | runs | min | max |
+|---|---|---|---|---|
+| claude-haiku_decide | route_acc | 0.852, 0.858, 0.852 | 0.852 | 0.858 |
+| claude-haiku_decide | relief_auc | 0.749, 0.733, 0.709 | 0.709 | 0.749 |
+| claude-haiku_decide | relief_acc_median_cut | 0.676, 0.636, 0.653 | 0.636 | 0.676 |
+| jev_decide | route_acc | 0.858, 0.858, 0.858 | 0.858 | 0.858 |
+| jev_decide | relief_auc | 0.752, 0.756, 0.753 | 0.752 | 0.756 |
+| jev_decide | relief_acc_median_cut | 0.665, 0.688, 0.688 | 0.665 | 0.688 |
+| claude-haiku_extract | amount | 0.932, 0.920, 0.915 | 0.915 | 0.932 |
+| claude-haiku_extract | all_correct | 0.881, 0.864, 0.858 | 0.858 | 0.881 |
