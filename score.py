@@ -57,11 +57,21 @@ def auc(pairs):
 
 
 def median_acc(pairs):
-    """Accuracy when the cut is the median score (the set is 50/50 by design). Reads no gold."""
-    s = sorted(x for x, _ in pairs)
-    n = len(s)
-    cut = s[n // 2] if n % 2 else (s[n // 2 - 1] + s[n // 2]) / 2
-    return sum((x >= cut) == bool(p) for x, p in pairs) / n
+    """Accuracy when the top k scores are called positive, k = the known number of positives in the set
+    (its composition by design, not per-item labels). Ties at the cut count as positive."""
+    s = sorted((x for x, _ in pairs), reverse=True)
+    k = sum(bool(p) for _, p in pairs)
+    cut = s[k - 1] if k else float("inf")
+    return sum((x >= cut) == bool(p) for x, p in pairs) / len(pairs)
+
+
+def same(field, a, b):
+    """Company: one normalised name's words contain the other's (legal name vs short name). Others: exact."""
+    a, b = norm(field, a), norm(field, b)
+    if field == "company" and a and b:
+        wa, wb = a.split(), b.split()
+        return wa[:len(wb)] == wb or wb[:len(wa)] == wa
+    return a == b
 
 
 def boot(items, fn, n=1000, seed=0):
@@ -112,7 +122,7 @@ def score_decide(rows, gold):
 
 def score_extract(rows, gold):
     rows = [r for r in rows if r["id"] in gold]
-    ok = [{f: norm(f, r["answer"].get(f)) == norm(f, gold[r["id"]]["gold"].get(f)) for f in FIELDS} for r in rows]
+    ok = [{f: same(f, r["answer"].get(f), gold[r["id"]]["gold"].get(f)) for f in FIELDS} for r in rows]
     out = common(rows)
     for f in FIELDS:
         out[f] = sum(o[f] for o in ok) / len(ok)
@@ -140,7 +150,7 @@ def main():
     ci = lambda v, c: f"{v:.3f} [{c[0]:.3f}, {c[1]:.3f}]"
     md = ["# Summary", "", "Costs: list price on input tokens; claude-haiku uses the CLI's total_cost_usd. "
           "claude-haiku latency includes CLI start-up (see cli_api_ms_median in summary.json).", "",
-          "## Decide", "", "| setup | n | route acc [95% CI] | relief AUC [95% CI] | relief acc, median cut [95% CI] | lat med s | lat p90 s | in tok | USD/1000 |", "|---|---|---|---|---|---|---|---|---|"]
+          "## Decide", "", "| setup | n | route acc [95% CI] | relief AUC [95% CI] | relief acc, prior cut [95% CI] | lat med s | lat p90 s | in tok | USD/1000 |", "|---|---|---|---|---|---|---|---|---|"]
     for k, v in res.items():
         if k.endswith("decide"):
             md.append(f"| {k[:-7]} | {v['n']} | {ci(v['route_acc'], v['route_acc_ci'])} | {ci(v['relief_auc'], v['relief_auc_ci'])} | "
@@ -176,6 +186,10 @@ def selftest():
     assert abs(d["cost_per_1000_usd"] - 100 * 1000 * 0.042 / 1e6) < 1e-12 and d["latency_p90_s"] == 10
     e = score_extract([mk(i, company="ACME", amount="$10.00", incident_date="01/02/2026", account_last4="1234", state="ny" if i else "CA") for i in range(10)], gold)
     assert e["state"] == 0.9 and e["company"] == 1 and e["all_correct"] == 0.9
+    assert same("company", "BANK OF AMERICA, NATIONAL ASSOCIATION", "bank of america")
+    assert same("company", "Navy Federal", "navy federal credit union") 
+    assert not same("company", "Wells Fargo", "Bank of America")
+    assert median_acc([(0.9, 1), (0.8, 1), (0.7, 1), (0.2, 0)]) == 1.0
     print("selftest OK")
 
 
