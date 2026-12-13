@@ -6,3 +6,4 @@ data/cfpb_raw.jsonl
 data/mirror/
 data/cfpb_raw.jsonl
 runs/log_*.txt
+.idea/
