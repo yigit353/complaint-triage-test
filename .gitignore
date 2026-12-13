@@ -1,3 +1,7 @@
 .env
 __pycache__/
 .venv/
+data/mirror/
+data/cfpb_raw.jsonl
+data/mirror/
+data/cfpb_raw.jsonl
