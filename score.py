@@ -141,10 +141,13 @@ def main():
             gold[r["id"]] = r
     res = {}
     for task, fn in (("decide", score_decide), ("extract", score_extract)):
-        for f in sorted((HERE / "runs").glob(f"*_{task}.jsonl")):
-            rows = [json.loads(l) for l in f.read_text().splitlines() if l.strip()]
-            if rows:
-                res[f"{rows[0]['setup']}_{task}"] = fn(rows, gold)
+        runs = {f: [json.loads(l) for l in f.read_text().splitlines() if l.strip()] for f in sorted((HERE / "runs").glob(f"*_{task}.jsonl"))}
+        runs = {f: rows for f, rows in runs.items() if rows}
+        # ponytail: score only the ids every setup of this task answered, so all setups share one set
+        shared = set(gold).intersection(*({r["id"] for r in rows} for rows in runs.values())) if runs else set()
+        print(f"{task}: {len(shared)} shared ids of {len(gold)}")
+        for rows in runs.values():
+            res[f"{rows[0]['setup']}_{task}"] = fn([r for r in rows if r["id"] in shared], gold)
     (HERE / "results").mkdir(exist_ok=True)
     (HERE / "results/summary.json").write_text(json.dumps(res, indent=1))
     ci = lambda v, c: f"{v:.3f} [{c[0]:.3f}, {c[1]:.3f}]"
